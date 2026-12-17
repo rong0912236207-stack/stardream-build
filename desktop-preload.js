@@ -1,0 +1,2 @@
+const {contextBridge,ipcRenderer}=require("electron");
+contextBridge.exposeInMainWorld("desktop",{logout:()=>ipcRenderer.invoke("logout"),licenseStatus:()=>ipcRenderer.invoke("license-status"),activate:(code)=>ipcRenderer.invoke("license-activate",code),copyText:(t)=>ipcRenderer.invoke("copy-text",t),checkUpdate:()=>ipcRenderer.invoke("check-update"),installUpdate:()=>ipcRenderer.invoke("install-update"),onUpdateProgress:(cb)=>ipcRenderer.on("update-progress",(e,p)=>cb(p)),openExternal:(u)=>ipcRenderer.invoke("open-external",u)});
