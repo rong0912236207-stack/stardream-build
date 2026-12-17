@@ -1,0 +1,57 @@
+name: Build Mac Desktop
+on:
+  push:
+    paths:
+      - 'desktop-main.js'
+      - 'desktop-preload.js'
+      - 'desktop-index.html'
+      - 'desktop-package.json'
+      - '.github/workflows/desktop-mac.yml'
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore folders
+        shell: bash
+        env:
+          LICENSE_PARTS: ${{ secrets.LICENSE_PARTS }}
+        run: |
+          mkdir -p desktop
+          cp desktop-main.js desktop/main.js
+          cp desktop-preload.js desktop/preload.js
+          cp desktop-index.html desktop/index.html
+          cp desktop-package.json desktop/package.json
+          cp AppIcon.png desktop/icon.png
+          python3 -c "import os,pathlib; p=pathlib.Path('desktop/main.js'); p.write_text(p.read_text().replace('__LICENSE_PARTS__', os.environ['LICENSE_PARTS']))"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build Mac app dir (unsigned)
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          npm install
+          npx electron-builder --mac dir
+      - name: Ad-hoc sign and verify
+        shell: bash
+        run: |
+          APP=$(find desktop/dist -maxdepth 2 -name '*.app' | head -1)
+          echo "App: $APP"
+          codesign --force --deep --sign - "$APP"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          codesign -dv "$APP" 2>&1 | grep -E 'Signature|flags'
+      - name: Package dmg from signed app
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          APP=$(find dist -maxdepth 2 -name '*.app' | head -1)
+          echo "App: $APP"
+          npx electron-builder --mac dmg --prepackaged "$APP"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 星夢郵輪查詢-Mac版
+          path: desktop/dist/*.dmg

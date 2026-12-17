@@ -1,0 +1,39 @@
+name: Build Windows Desktop
+on:
+  push:
+    paths:
+      - 'desktop-main.js'
+      - 'desktop-preload.js'
+      - 'desktop-index.html'
+      - 'desktop-package.json'
+      - '.github/workflows/desktop.yml'
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore folders
+        shell: bash
+        env:
+          LICENSE_PARTS: ${{ secrets.LICENSE_PARTS }}
+        run: |
+          mkdir -p desktop
+          cp desktop-main.js desktop/main.js
+          cp desktop-preload.js desktop/preload.js
+          cp desktop-index.html desktop/index.html
+          cp desktop-package.json desktop/package.json
+          cp AppIcon.png desktop/icon.png
+          python3 -c "import os,pathlib; p=pathlib.Path('desktop/main.js'); p.write_text(p.read_text().replace('__LICENSE_PARTS__', os.environ['LICENSE_PARTS']))"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build portable exe
+        working-directory: desktop
+        run: |
+          npm install
+          npx electron-builder --win portable
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 星夢郵輪查詢-電腦版
+          path: desktop/dist/*.exe
