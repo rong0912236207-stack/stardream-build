@@ -17,6 +17,7 @@ jobs:
         shell: bash
         env:
           LICENSE_PARTS: ${{ secrets.LICENSE_PARTS }}
+          PYTHONUTF8: '1'
         run: |
           mkdir -p desktop
           cp desktop-main.js desktop/main.js
