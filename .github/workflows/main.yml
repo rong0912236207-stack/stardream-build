@@ -46,12 +46,12 @@ jobs:
             -target StarDreamCabinApp \
             -configuration Release \
             -sdk iphoneos \
-            -derivedDataPath build \
+            CONFIGURATION_BUILD_DIR="$PWD/build/Release-iphoneos" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGN_IDENTITY="" \
             build
           mkdir -p Payload
-          cp -R build/Build/Products/Release-iphoneos/StarDreamCabinApp.app Payload/
+          cp -R build/Release-iphoneos/StarDreamCabinApp.app Payload/
           zip -r StarDreamCabin.ipa Payload
 
       - name: Upload IPA
