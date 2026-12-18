@@ -14,30 +14,29 @@ jobs:
 
       - name: Restore folders
         run: |
-          mkdir -p "StarDreamCabin/StarDreamCabin/Assets.xcassets/AppIcon.appiconset"
-          mkdir -p "StarDreamCabin/StarDreamCabin/Assets.xcassets/AccentColor.colorset"
-          mkdir -p "StarDreamCabin/StarDreamCabin/Services"
-          mkdir -p "StarDreamCabin/StarDreamCabin/Views"
-          mkdir -p "StarDreamCabin/StarDreamCabin/Models"
+          mkdir -p "StarDreamCabin/StarDreamCabinApp/Assets.xcassets/AppIcon.appiconset"
+          mkdir -p "StarDreamCabin/StarDreamCabinApp/Assets.xcassets/AccentColor.colorset"
+          mkdir -p "StarDreamCabin/StarDreamCabinApp/Services"
+          mkdir -p "StarDreamCabin/StarDreamCabinApp/Views"
           mkdir -p "StarDreamCabin/StarDreamCabin.xcodeproj"
-          mv Contents.json "StarDreamCabin/StarDreamCabin/Assets.xcassets/AppIcon.appiconset/Contents.json"
-          mv AppIcon.png "StarDreamCabin/StarDreamCabin/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
-          mv "Contents (1).json" "StarDreamCabin/StarDreamCabin/Assets.xcassets/AccentColor.colorset/Contents.json"
-          mv WebViewContainer.swift StarDreamCabin/StarDreamCabin/Views/
-          mv LoginView.swift StarDreamCabin/StarDreamCabin/Views/
-          mv ExtractionScripts.swift StarDreamCabin/StarDreamCabin/Services/
-          mv NotificationManager.swift StarDreamCabin/StarDreamCabin/Services/
-          mv WebSession.swift StarDreamCabin/StarDreamCabin/Services/
-          mv SessionStore.swift StarDreamCabin/StarDreamCabin/Services/
-          mv CabinScanner.swift StarDreamCabin/StarDreamCabin/Services/
-          mv BookingsView.swift StarDreamCabin/StarDreamCabin/Views/
-          mv HomeView.swift StarDreamCabin/StarDreamCabin/Views/
-          mv ScanView.swift StarDreamCabin/StarDreamCabin/Views/
-          mv SettingsView.swift StarDreamCabin/StarDreamCabin/Views/
-          mv ContentView.swift StarDreamCabin/StarDreamCabin/
-          mv Models.swift StarDreamCabin/StarDreamCabin/Models/
-          mv StarDreamCabinApp.swift StarDreamCabin/StarDreamCabin/
-          mv Info.plist StarDreamCabin/StarDreamCabin/
+          mv Contents.json "StarDreamCabin/StarDreamCabinApp/Assets.xcassets/AppIcon.appiconset/Contents.json"
+          mv AppIcon.png "StarDreamCabin/StarDreamCabinApp/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
+          mv "Contents (1).json" "StarDreamCabin/StarDreamCabinApp/Assets.xcassets/AccentColor.colorset/Contents.json"
+          mv WebViewContainer.swift StarDreamCabin/StarDreamCabinApp/Views/
+          mv LoginView.swift StarDreamCabin/StarDreamCabinApp/Views/
+          mv ExtractionScripts.swift StarDreamCabin/StarDreamCabinApp/Services/
+          mv NotificationManager.swift StarDreamCabin/StarDreamCabinApp/Services/
+          mv WebSession.swift StarDreamCabin/StarDreamCabinApp/Services/
+          mv SessionStore.swift StarDreamCabin/StarDreamCabinApp/Services/
+          mv CabinScanner.swift StarDreamCabin/StarDreamCabinApp/Services/
+          mv BookingsView.swift StarDreamCabin/StarDreamCabinApp/Views/
+          mv HomeView.swift StarDreamCabin/StarDreamCabinApp/Views/
+          mv ScanView.swift StarDreamCabin/StarDreamCabinApp/Views/
+          mv SettingsView.swift StarDreamCabin/StarDreamCabinApp/Views/
+          mv ContentView.swift StarDreamCabin/StarDreamCabinApp/Views/
+          mv Models.swift StarDreamCabin/StarDreamCabinApp/
+          mv StarDreamCabinApp.swift StarDreamCabin/StarDreamCabinApp/
+          mv Info.plist StarDreamCabin/StarDreamCabinApp/
           mv project.pbxproj StarDreamCabin/StarDreamCabin.xcodeproj/
 
       - name: Build unsigned IPA
