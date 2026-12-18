@@ -43,15 +43,15 @@ jobs:
       - name: Build unsigned IPA
         run: |
           xcodebuild -project StarDreamCabin/StarDreamCabin.xcodeproj \
-            -scheme StarDreamCabin \
+            -target StarDreamCabinApp \
             -configuration Release \
-            -destination 'generic/platform=iOS' \
+            -sdk iphoneos \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGN_IDENTITY="" \
             build
           mkdir -p Payload
-          cp -R build/Build/Products/Release-iphoneos/StarDreamCabin.app Payload/
+          cp -R build/Build/Products/Release-iphoneos/StarDreamCabinApp.app Payload/
           zip -r StarDreamCabin.ipa Payload
 
       - name: Upload IPA
