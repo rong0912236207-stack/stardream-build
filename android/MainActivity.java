@@ -51,7 +51,7 @@ public class MainActivity extends Activity {
       new int[]{Color.rgb(126,200,247),Color.rgb(168,220,255),Color.rgb(255,199,221)}));
     root.addView(header);
     LinearLayout tabs=new LinearLayout(this);tabs.setPadding(dp(8),dp(10),dp(8),dp(10));
-    String[] names={"首頁","查房間","攻略","訂房","登入","設定"};
+    String[] names={"首頁","查房間","攻略","聊天室","訂房","登入","設定"};
     for(int i=0;i<names.length;i++){final int idx=i;Button btn=new Button(this);btn.setText(names[i]);
       LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(dp(3),0,dp(3),0);btn.setLayoutParams(lp);
       btn.setTextSize(15);btn.setTypeface(null,1);btn.setAllCaps(false);btn.setPadding(0,dp(8),0,dp(8));
@@ -119,12 +119,13 @@ public class MainActivity extends Activity {
       });
       g.setOnTouchListener((v,e)->{v.getParent().requestDisallowInterceptTouchEvent(true);return false;});
       c.addView(g,new LinearLayout.LayoutParams(-1,1800));g.loadUrl("https://rong0912236207-stack.github.io/stardream-downloads/guide.html");
-    }else if(idx==3){LinearLayout c=card(Color.rgb(255,209,102));content.addView(c);c.addView(tv("我的訂房",22));
+    }else if(idx==3){WebView g=new WebView(this);g.getSettings().setJavaScriptEnabled(true);g.getSettings().setDomStorageEnabled(true);g.getSettings().setCacheMode(WebSettings.LOAD_NO_CACHE);g.setWebViewClient(new WebViewClient());content.addView(g,new LinearLayout.LayoutParams(-1,-1));g.loadUrl("https://rong0912236207-stack.github.io/stardream-downloads/chat.html");
+    }else if(idx==4){LinearLayout c=card(Color.rgb(255,209,102));content.addView(c);c.addView(tv("我的訂房",22));
       bookingLayout=new LinearLayout(this);bookingLayout.setOrientation(LinearLayout.VERTICAL);c.addView(bookingLayout);
       bookingLayout.addView(tv("正在讀取訂房紀錄…",16));
       c.addView(btn("重新整理訂房紀錄",v->refreshBookings()));
       refreshBookings();
-    }else if(idx==4){LinearLayout c=card(0);content.addView(c);c.addView(tv("官方網站登入（自己輸入帳號、PIN 並完成驗證）",16));
+    }else if(idx==5){LinearLayout c=card(0);content.addView(c);c.addView(tv("官方網站登入（自己輸入帳號、PIN 並完成驗證）",16));
       c.addView(tv("已儲存帳號（點一下自動填入）",16));addAccountList(c,true);
       if(web.getParent()!=null)((ViewGroup)web.getParent()).removeView(web);
       c.addView(web,new LinearLayout.LayoutParams(-1,3200));
@@ -133,7 +134,7 @@ public class MainActivity extends Activity {
       c.addView(tv("已儲存帳號",18));addAccountList(c,false);
       c.addView(btn("新增儲存帳號（暱稱＋會員編號＋PIN）",v->saveAccountDialog()));
       c.addView(tv("帳號只存在這支手機。登入時仍需自己完成驗證並按登入。",14));
-      c.addView(tv("關於",18));c.addView(tv("作者：小新",16));c.addView(tv("版本：v3.1",16));
+      c.addView(tv("關於",18));c.addView(tv("作者：小新",16));c.addView(tv("版本：v3.2",16));
       c.addView(btn2("檢查更新",v->checkUpdate(true)));
       c.addView(btn2("登出並清除登入狀態",v->{web.loadUrl("https://sdr.stardreamcruises.com/login");
         CookieManager.getInstance().removeAllCookies(null);loggedIn=false;status.setText("已登出");}));
@@ -382,7 +383,7 @@ public class MainActivity extends Activity {
     sp.edit().putString("id",o.optString("id")).putString("pin",o.optString("pin")).apply();fillSaved();}
 
   // 線上更新：查 update.json android.version/url，有新版提示（不強制）
-  String APP_VERSION="3.1";
+  String APP_VERSION="3.2";
   int verCmp(String a,String b){String[] x=a.split("\\."),y=b.split("\\.");for(int i=0;i<Math.max(x.length,y.length);i++){int xi=i<x.length?Integer.parseInt(x[i].replaceAll("[^0-9]","0")):0;int yi=i<y.length?Integer.parseInt(y[i].replaceAll("[^0-9]","0")):0;if(xi!=yi)return xi-yi;}return 0;}
   void checkUpdate(){checkUpdate(false);}
   void checkUpdate(boolean manual){if(manual)status.setText("檢查更新中…");new Thread(()->{try{
