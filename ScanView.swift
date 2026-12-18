@@ -138,6 +138,7 @@ struct ScanResultsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var maxCredits = 0
     @State private var weekendOnly = false
+    @State private var terminals: [String: String] = [:]
 
     var body: some View {
         NavigationStack {
@@ -167,7 +168,7 @@ struct ScanResultsView: View {
                 } else {
                     Section {
                         ForEach(groupedOffers) { group in
-                            CabinDateRow(offers: group.offers, session: session)
+                            CabinDateRow(offers: group.offers, session: session, terminalLabel: terminalLabel(for: group.offers.first))
                                 .listRowBackground(Color.clear)
                                 .listRowSeparator(.hidden)
                                 .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
@@ -188,7 +189,38 @@ struct ScanResultsView: View {
                 }
             }
             .cruiseBackground()
+            .task { await loadTerminals() }
         }
+    }
+
+    /// 基隆碼頭標籤：查不到就不顯示、不猜；非基隆出發不標
+    private func terminalLabel(for offer: CabinOffer?) -> String? {
+        guard let offer, offer.port.displayName.contains("基隆"),
+              let dep = terminals[offer.departureDate] else { return nil }
+        if let retDate = returnDate(departure: offer.departureDate, itinerary: offer.itinerary),
+           let ret = terminals[retDate] {
+            return "⚓ \(dep.prefix(1))上\(ret.prefix(1))下（\(dep)碼頭）"
+        }
+        return "⚓ \(dep.prefix(1))岸上船（\(dep)碼頭）"
+    }
+
+    /// 回程日 = 出發日 + 行程夜數（行程文字如「4天3夜」）
+    private func returnDate(departure: String, itinerary: String) -> String? {
+        guard let m = itinerary.range(of: #"(\d+)\s*夜"#, options: .regularExpression),
+              let nights = Int(itinerary[m].filter { $0.isNumber }) else { return nil }
+        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"
+        guard let d = f.date(from: departure),
+              let r = Calendar.current.date(byAdding: .day, value: nights, to: d) else { return nil }
+        return f.string(from: r)
+    }
+
+    private func loadTerminals() async {
+        guard terminals.isEmpty,
+              let url = URL(string: "https://xiaoxin-chat.rong0912236207.workers.dev/terminals"),
+              let (data, _) = try? await URLSession.shared.data(from: url),
+              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let map = obj["terminals"] as? [String: String] else { return }
+        terminals = map
     }
 
     /// 同一日期（同港口、同行程）的幾種房間放在一起，照日期排序
@@ -256,12 +288,20 @@ struct CabinDateGroup: Identifiable {
 struct CabinDateRow: View {
     let offers: [CabinOffer]
     @ObservedObject var session: SessionStore
+    var terminalLabel: String? = nil
 
     var body: some View {
         if let first = offers.first {
             VStack(alignment: .leading, spacing: 9) {
                 Text("📅 \(first.departureDate)・\(first.port.displayName)出發")
                     .font(.title3).bold()
+                if let terminalLabel {
+                    Text(terminalLabel)
+                        .font(.headline).bold()
+                        .foregroundStyle(Color(red: 0.05, green: 0.35, blue: 0.55))
+                        .padding(.horizontal, 12).padding(.vertical, 5)
+                        .background(Color(red: 0.88, green: 0.95, blue: 1.0), in: Capsule())
+                }
 
                 Text("🚢 " + first.itinerary)
                     .font(.body)

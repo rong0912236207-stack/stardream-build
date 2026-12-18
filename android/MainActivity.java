@@ -13,7 +13,7 @@ import org.json.*;
 import java.util.*;
 
 public class MainActivity extends Activity {
-  WebView web; LinearLayout root, content, resultLayout, bookingLayout; TextView status, accountText, resultText;
+  WebView web; LinearLayout root, content, resultLayout, bookingLayout, tabsView; TextView headerView; JSONObject terminals=null; TextView status, accountText, resultText;
   Button[] tabBtns=new Button[7];
   Spinner paxSpin, monthsSpin, maxSpin; CheckBox[] portBoxes; CheckBox weekendBox;
   java.util.List<String> portNames=new ArrayList<>(); LinearLayout portLayout;
@@ -44,13 +44,13 @@ public class MainActivity extends Activity {
     root=new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
     root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
       new int[]{Color.rgb(255,248,236),Color.rgb(234,246,255),Color.rgb(255,238,245)}));
-    TextView header=new TextView(this);header.setText("🚢 小新郵輪助手 ✨");
+    headerView=new TextView(this);TextView header=headerView;header.setText("🚢 小新郵輪助手 ✨");
     header.setTextSize(27);header.setTypeface(null,1);header.setTextColor(Color.rgb(18,58,92));
     header.setPadding(dp(22),dp(18),dp(22),dp(18));
     header.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
       new int[]{Color.rgb(126,200,247),Color.rgb(168,220,255),Color.rgb(255,199,221)}));
     root.addView(header);
-    LinearLayout tabs=new LinearLayout(this);tabs.setPadding(dp(8),dp(10),dp(8),dp(10));
+    tabsView=new LinearLayout(this);LinearLayout tabs=tabsView;tabs.setPadding(dp(8),dp(10),dp(8),dp(10));
     String[] names={"首頁","查房間","攻略","聊天室","訂房","登入","設定"};
     for(int i=0;i<names.length;i++){final int idx=i;Button btn=new Button(this);btn.setText(names[i]);
       LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(dp(3),0,dp(3),0);btn.setLayoutParams(lp);
@@ -77,7 +77,7 @@ public class MainActivity extends Activity {
     b.setTextColor(Color.WHITE);b.setTypeface(null,1);b.setBackground(grad(Color.rgb(74,168,232),Color.rgb(47,143,214),999));b.setPadding(dp(20),dp(13),dp(20),dp(13));b.setElevation(dp(3));
     LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,dp(6),0,dp(6));b.setLayoutParams(lp);
     b.setOnClickListener(l);return b;}
-  void show(int idx){content.removeAllViews();
+  void show(int idx){if(headerView!=null)headerView.setVisibility(View.VISIBLE);if(tabsView!=null)tabsView.setVisibility(View.VISIBLE);if(status!=null)status.setVisibility(View.VISIBLE);content.removeAllViews();
     for(int i=0;i<tabBtns.length;i++){if(tabBtns[i]==null)continue;
       if(i==idx){tabBtns[i].setBackground(grad(Color.rgb(74,168,232),Color.rgb(255,158,196),999));tabBtns[i].setTextColor(Color.WHITE);}
       else{tabBtns[i].setBackground(round(Color.WHITE,Color.rgb(214,236,250),2,999));tabBtns[i].setTextColor(Color.rgb(61,107,143));}}
@@ -131,7 +131,7 @@ public class MainActivity extends Activity {
       c.addView(tv("已儲存帳號",18));addAccountList(c,false);
       c.addView(btn("新增儲存帳號（暱稱＋會員編號＋PIN）",v->saveAccountDialog()));
       c.addView(tv("帳號只存在這支手機。登入時仍需自己完成驗證並按登入。",14));
-      c.addView(tv("關於",18));c.addView(tv("作者：小新",16));c.addView(tv("版本：v3.3",16));
+      c.addView(tv("關於",18));c.addView(tv("作者：小新",16));c.addView(tv("版本：v3.4",16));
       c.addView(btn2("檢查更新",v->checkUpdate(true)));
       c.addView(btn2("登出並清除登入狀態",v->{web.loadUrl("https://sdr.stardreamcruises.com/login");
         CookieManager.getInstance().removeAllCookies(null);loggedIn=false;status.setText("已登出");}));
@@ -217,14 +217,10 @@ public class MainActivity extends Activity {
         if(!o.optBoolean("done")){status.setText(o.optString("progress"));pollScan(n+1);}
         else{JSONObject r=new JSONObject(o.getString("result"));
           lastOffers=r.optJSONArray("offers");if(lastOffers==null)lastOffers=new JSONArray();
-          status.setText("掃描完成，查了 "+r.optInt("checked")+" 個航次");notifyDone(r.optInt("checked"));
+          status.setText("掃描完成，查了 "+r.optInt("checked")+" 個航次");
           showResults();
         }}catch(Exception e){pollScan(n+1);}}),500);
   }
-  void notifyDone(int checked){
-    new AlertDialog.Builder(this).setTitle("掃描完成")
-      .setMessage("查了 "+checked+" 個航次，已跳到掃描結果頁。")
-      .setPositiveButton("好",null).show();}
   boolean isWeekend(String d){try{java.text.SimpleDateFormat f=new java.text.SimpleDateFormat("yyyy-MM-dd");
     Calendar c=Calendar.getInstance();c.setTime(f.parse(d));int w=c.get(Calendar.DAY_OF_WEEK);
     return w==Calendar.FRIDAY||w==Calendar.SATURDAY||w==Calendar.SUNDAY;}catch(Exception e){return false;}}
@@ -286,7 +282,26 @@ public class MainActivity extends Activity {
         else {String err=r.optString("error");out.setText(err.contains("429")||err.toLowerCase().contains("too many requests")?"官方暫時擋住查詢（查太頻繁），不是程式壞掉。請等幾分鐘再查，不要連續按":"查不到付款方式（"+err+"）");}
       }catch(Exception e){pollOffset(n+1,out);}}),500);}
 
-  void showResults(){content.removeAllViews();
+  void loadTerminals(){if(terminals!=null)return;new Thread(()->{try{
+    java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL("https://xiaoxin-chat.rong0912236207.workers.dev/terminals").openConnection();
+    c.setConnectTimeout(8000);c.setReadTimeout(8000);
+    java.io.ByteArrayOutputStream bo=new java.io.ByteArrayOutputStream();byte[] buf=new byte[4096];int n;
+    java.io.InputStream in=c.getInputStream();while((n=in.read(buf))>0)bo.write(buf,0,n);in.close();
+    JSONObject j=new JSONObject(bo.toString("UTF-8"));JSONObject t=j.optJSONObject("terminals");
+    if(t!=null){terminals=t;handler.post(()->renderCards());}
+  }catch(Exception e){}}).start();}
+  String terminalLabel(JSONObject o){try{
+    if(terminals==null||!portDisplay(o.optString("port")).contains("基隆"))return null;
+    String dep=terminals.optString(o.optString("departureDate"),"");if(dep.isEmpty())return null;
+    java.util.regex.Matcher m=java.util.regex.Pattern.compile("(\\d+)\\s*夜").matcher(o.optString("itinerary"));
+    if(m.find()){java.text.SimpleDateFormat f=new java.text.SimpleDateFormat("yyyy-MM-dd");
+      Calendar cal=Calendar.getInstance();cal.setTime(f.parse(o.optString("departureDate")));
+      cal.add(Calendar.DAY_OF_YEAR,Integer.parseInt(m.group(1)));
+      String ret=terminals.optString(f.format(cal.getTime()),"");
+      if(!ret.isEmpty())return "⚓ "+dep.substring(0,1)+"上"+ret.substring(0,1)+"下（"+dep+"碼頭）";}
+    return "⚓ "+dep.substring(0,1)+"岸上船（"+dep+"碼頭）";
+  }catch(Exception e){return null;}}
+  void showResults(){if(headerView!=null)headerView.setVisibility(View.GONE);if(tabsView!=null)tabsView.setVisibility(View.GONE);if(status!=null)status.setVisibility(View.GONE);content.removeAllViews();loadTerminals();
     for(int i=0;i<tabBtns.length;i++){if(tabBtns[i]==null)continue;
       if(i==1){tabBtns[i].setBackground(grad(Color.rgb(74,168,232),Color.rgb(255,158,196),999));tabBtns[i].setTextColor(Color.WHITE);}
       else{tabBtns[i].setBackground(round(Color.WHITE,Color.rgb(214,236,250),2,999));tabBtns[i].setTextColor(Color.rgb(61,107,143));}}
@@ -326,6 +341,7 @@ public class MainActivity extends Activity {
       if(!key.equals(lastKey)){lastKey=key;card=card(keys.size()%2==0?Color.rgb(255,158,196):Color.rgb(126,200,247));
         TextView h=tv("📅 "+o.optString("departureDate")+"・"+portDisplay(o.optString("port"))+"出發",20);card.addView(h);
         TextView it=tv("🚢 "+o.optString("itinerary"),17);it.setTextColor(Color.rgb(13,64,166));it.setTypeface(null,1);card.addView(it);
+        String tl=terminalLabel(o);if(tl!=null){TextView tw=tv(tl,17);tw.setTypeface(null,1);tw.setTextColor(Color.rgb(13,89,140));tw.setBackground(round(Color.rgb(224,242,255),0,0,999));tw.setPadding(dp(14),dp(7),dp(14),dp(7));LinearLayout.LayoutParams tlp=new LinearLayout.LayoutParams(-2,-2);tlp.setMargins(0,dp(3),0,dp(3));tw.setLayoutParams(tlp);card.addView(tw);}
         resultLayout.addView(card);
         final JSONObject first=o;final LinearLayout c=card;
         handler.post(()->{
@@ -405,7 +421,7 @@ public class MainActivity extends Activity {
     sp.edit().putString("id",o.optString("id")).putString("pin",o.optString("pin")).apply();fillSaved();}
 
   // 線上更新：查 update.json android.version/url，有新版提示（不強制）
-  String APP_VERSION="3.3";
+  String APP_VERSION="3.4";
   int verCmp(String a,String b){String[] x=a.split("\\."),y=b.split("\\.");for(int i=0;i<Math.max(x.length,y.length);i++){int xi=i<x.length?Integer.parseInt(x[i].replaceAll("[^0-9]","0")):0;int yi=i<y.length?Integer.parseInt(y[i].replaceAll("[^0-9]","0")):0;if(xi!=yi)return xi-yi;}return 0;}
   void checkUpdate(){checkUpdate(false);}
   void checkUpdate(boolean manual){if(manual)status.setText("檢查更新中…");new Thread(()->{try{

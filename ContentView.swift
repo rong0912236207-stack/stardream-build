@@ -8,7 +8,7 @@ enum Theme {
     static let primary = LinearGradient(colors: [Color(red:0.29,green:0.66,blue:0.91), Color(red:0.08,green:0.40,blue:0.66)], startPoint: .top, endPoint: .bottom)
     static let pink = Color(red:0.76,green:0.09,blue:0.37)
     static let navy = Color(red:0.08,green:0.40,blue:0.66)
-    static let appVersion = "3.6"
+    static let appVersion = "3.7"
 }
 
 extension View {
