@@ -65,13 +65,13 @@ struct SettingsView: View {
 
                 Section("關於") {
                     LabeledContent("作者", value: "小新")
-                    LabeledContent("版本", value: "v3.3")
+                    LabeledContent("版本", value: "v3.4")
                     Button("檢查更新") {
                         Task {
                             if let v = await UpdateChecker.check() {
                                 updateMessage = "有新版 v\(v)，請到下載網站下載新版重新安裝，帳號資料會保留。"
                             } else {
-                                updateMessage = "已是最新版 v3.3"
+                                updateMessage = "已是最新版 v3.4"
                             }
                         }
                     }

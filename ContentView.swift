@@ -8,7 +8,7 @@ enum Theme {
     static let primary = LinearGradient(colors: [Color(red:0.29,green:0.66,blue:0.91), Color(red:0.08,green:0.40,blue:0.66)], startPoint: .top, endPoint: .bottom)
     static let pink = Color(red:0.76,green:0.09,blue:0.37)
     static let navy = Color(red:0.08,green:0.40,blue:0.66)
-    static let appVersion = "3.3"
+    static let appVersion = "3.4"
 }
 
 extension View {
@@ -115,7 +115,7 @@ struct GuideWebView: UIViewRepresentable {
         webView.navigationDelegate = context.coordinator
         if let url = URL(string: "https://rong0912236207-stack.github.io/stardream-downloads/guide.html") {
             var request = URLRequest(url: url)
-            request.cachePolicy = .returnCacheDataElseLoad
+            request.cachePolicy = .reloadIgnoringLocalCacheData
             webView.load(request)
         }
         return webView
