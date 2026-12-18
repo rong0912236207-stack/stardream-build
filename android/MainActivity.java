@@ -119,7 +119,7 @@ public class MainActivity extends Activity {
       });
       g.setOnTouchListener((v,e)->{v.getParent().requestDisallowInterceptTouchEvent(true);return false;});
       c.addView(g,new LinearLayout.LayoutParams(-1,1800));g.loadUrl("https://rong0912236207-stack.github.io/stardream-downloads/guide.html");
-    }else if(idx==3){WebView g=new WebView(this);g.getSettings().setJavaScriptEnabled(true);g.getSettings().setDomStorageEnabled(true);g.getSettings().setCacheMode(WebSettings.LOAD_NO_CACHE);g.setWebViewClient(new WebViewClient());content.addView(g,new LinearLayout.LayoutParams(-1,-1));g.loadUrl("https://rong0912236207-stack.github.io/stardream-downloads/chat.html");
+    }else if(idx==3){WebView g=new WebView(this);g.getSettings().setJavaScriptEnabled(true);g.getSettings().setDomStorageEnabled(true);g.getSettings().setCacheMode(WebSettings.LOAD_NO_CACHE);g.setWebViewClient(new WebViewClient());content.addView(g,new LinearLayout.LayoutParams(-1,dp(620)));g.loadUrl("https://rong0912236207-stack.github.io/stardream-downloads/chat.html");
     }else if(idx==4){LinearLayout c=card(Color.rgb(255,209,102));content.addView(c);c.addView(tv("我的訂房",22));
       bookingLayout=new LinearLayout(this);bookingLayout.setOrientation(LinearLayout.VERTICAL);c.addView(bookingLayout);
       bookingLayout.addView(tv("正在讀取訂房紀錄…",16));
