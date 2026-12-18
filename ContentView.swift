@@ -8,7 +8,7 @@ enum Theme {
     static let primary = LinearGradient(colors: [Color(red:0.29,green:0.66,blue:0.91), Color(red:0.08,green:0.40,blue:0.66)], startPoint: .top, endPoint: .bottom)
     static let pink = Color(red:0.76,green:0.09,blue:0.37)
     static let navy = Color(red:0.08,green:0.40,blue:0.66)
-    static let appVersion = "3.4"
+    static let appVersion = "3.5"
 }
 
 extension View {
@@ -36,7 +36,7 @@ struct ContentView: View {
     @State private var tab = 0
     @State private var updateVersion: String?
 
-    private let tabs = [("首頁","house"),("查房間","magnifyingglass"),("攻略","map"),("訂房","ticket"),("設定","gearshape")]
+    private let tabs = [("首頁","house"),("查房間","magnifyingglass"),("攻略","map"),("聊天室","bubble.left.and.bubble.right"),("訂房","ticket"),("設定","gearshape")]
 
     var body: some View {
         VStack(spacing: 0) {
@@ -71,7 +71,8 @@ struct ContentView: View {
                 case 0: HomeView()
                 case 1: ScanView()
                 case 2: GuideView()
-                case 3: BookingsView()
+                case 3: ChatView()
+                case 4: BookingsView()
                 default: SettingsView()
                 }
             }
@@ -105,7 +106,9 @@ struct GuideView: View {
     }
 }
 
+struct ChatView: View { var body: some View { GuideWebView(urlString: "https://rong0912236207-stack.github.io/stardream-downloads/chat.html") } }
 struct GuideWebView: UIViewRepresentable {
+    var urlString: String = "https://rong0912236207-stack.github.io/stardream-downloads/guide.html"
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeUIView(context: Context) -> WKWebView {
@@ -113,7 +116,7 @@ struct GuideWebView: UIViewRepresentable {
         webView.allowsBackForwardNavigationGestures = true
         webView.uiDelegate = context.coordinator
         webView.navigationDelegate = context.coordinator
-        if let url = URL(string: "https://rong0912236207-stack.github.io/stardream-downloads/guide.html") {
+        if let url = URL(string: urlString) {
             var request = URLRequest(url: url)
             request.cachePolicy = .reloadIgnoringLocalCacheData
             webView.load(request)
