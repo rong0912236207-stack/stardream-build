@@ -14,7 +14,7 @@ import java.util.*;
 
 public class MainActivity extends Activity {
   WebView web; LinearLayout root, content, resultLayout, bookingLayout; TextView status, accountText, resultText;
-  Button[] tabBtns=new Button[6];
+  Button[] tabBtns=new Button[7];
   Spinner paxSpin, monthsSpin, maxSpin; CheckBox[] portBoxes; CheckBox weekendBox;
   java.util.List<String> portNames=new ArrayList<>(); LinearLayout portLayout;
   
