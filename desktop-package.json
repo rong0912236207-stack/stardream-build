@@ -1,6 +1,6 @@
 {
   "name": "stardream-cabin-desktop",
-  "version": "1.8.1",
+  "version": "1.8.2",
   "description": "小新郵輪助手電腦版",
   "main": "main.js",
   "author": "小新",
@@ -20,11 +20,12 @@
       "main.js",
       "preload.js",
       "index.html",
-      "icon.png"
+      "icon.png",
+      "icon.ico"
     ],
     "win": {
       "target": "portable",
-      "icon": "icon.png",
+      "icon": "icon.ico",
       "signAndEditExecutable": true
     },
     "portable": {
