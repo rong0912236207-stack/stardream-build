@@ -131,7 +131,7 @@ public class MainActivity extends Activity {
       c.addView(tv("已儲存帳號",18));addAccountList(c,false);
       c.addView(btn("新增儲存帳號（暱稱＋會員編號＋PIN）",v->saveAccountDialog()));
       c.addView(tv("帳號只存在這支手機。登入時仍需自己完成驗證並按登入。",14));
-      c.addView(tv("關於",18));c.addView(tv("作者：小新",16));c.addView(tv("版本：v3.4",16));
+      c.addView(tv("關於",18));c.addView(tv("作者：小新",16));c.addView(tv("版本：v3.5",16));
       c.addView(btn2("檢查更新",v->checkUpdate(true)));
       c.addView(btn2("登出並清除登入狀態",v->{web.loadUrl("https://sdr.stardreamcruises.com/login");
         CookieManager.getInstance().removeAllCookies(null);loggedIn=false;status.setText("已登出");}));
@@ -293,12 +293,22 @@ public class MainActivity extends Activity {
   String terminalLabel(JSONObject o){try{
     if(terminals==null||!portDisplay(o.optString("port")).contains("基隆"))return null;
     String dep=terminals.optString(o.optString("departureDate"),"");if(dep.isEmpty())return null;
-    java.util.regex.Matcher m=java.util.regex.Pattern.compile("(\\d+)\\s*夜").matcher(o.optString("itinerary"));
-    if(m.find()){java.text.SimpleDateFormat f=new java.text.SimpleDateFormat("yyyy-MM-dd");
-      Calendar cal=Calendar.getInstance();cal.setTime(f.parse(o.optString("departureDate")));
-      cal.add(Calendar.DAY_OF_YEAR,Integer.parseInt(m.group(1)));
+    String itin=o.optString("itinerary");int nights=-1;
+    java.util.regex.Matcher m=java.util.regex.Pattern.compile("(\\d+)\\s*[夜晚]").matcher(itin);
+    if(m.find())nights=Integer.parseInt(m.group(1));
+    else{m=java.util.regex.Pattern.compile("(\\d+)\\s*天").matcher(itin);if(m.find()&&Integer.parseInt(m.group(1))>1)nights=Integer.parseInt(m.group(1))-1;}
+    java.text.SimpleDateFormat f=new java.text.SimpleDateFormat("yyyy-MM-dd");
+    if(nights>0){Calendar cal=Calendar.getInstance();cal.setTime(f.parse(o.optString("departureDate")));
+      cal.add(Calendar.DAY_OF_YEAR,nights);
       String ret=terminals.optString(f.format(cal.getTime()),"");
       if(!ret.isEmpty())return "⚓ "+dep.substring(0,1)+"上"+ret.substring(0,1)+"下（"+dep+"碼頭）";}
+    // 備援：出發日之後7天內的下一筆船期即回程到港
+    String depDate=o.optString("departureDate");String next=null;
+    java.util.Iterator<String> it=terminals.keys();
+    while(it.hasNext()){String k=it.next();if(k.compareTo(depDate)>0&&(next==null||k.compareTo(next)<0))next=k;}
+    if(next!=null){long diff=(f.parse(next).getTime()-f.parse(depDate).getTime())/86400000L;
+      if(diff<=7){String ret=terminals.optString(next,"");
+        if(!ret.isEmpty())return "⚓ "+dep.substring(0,1)+"上"+ret.substring(0,1)+"下（"+dep+"碼頭）";}}
     return "⚓ "+dep.substring(0,1)+"岸上船（"+dep+"碼頭）";
   }catch(Exception e){return null;}}
   void showResults(){if(headerView!=null)headerView.setVisibility(View.GONE);if(tabsView!=null)tabsView.setVisibility(View.GONE);if(status!=null)status.setVisibility(View.GONE);content.removeAllViews();loadTerminals();
@@ -421,7 +431,7 @@ public class MainActivity extends Activity {
     sp.edit().putString("id",o.optString("id")).putString("pin",o.optString("pin")).apply();fillSaved();}
 
   // 線上更新：查 update.json android.version/url，有新版提示（不強制）
-  String APP_VERSION="3.4";
+  String APP_VERSION="3.5";
   int verCmp(String a,String b){String[] x=a.split("\\."),y=b.split("\\.");for(int i=0;i<Math.max(x.length,y.length);i++){int xi=i<x.length?Integer.parseInt(x[i].replaceAll("[^0-9]","0")):0;int yi=i<y.length?Integer.parseInt(y[i].replaceAll("[^0-9]","0")):0;if(xi!=yi)return xi-yi;}return 0;}
   void checkUpdate(){checkUpdate(false);}
   void checkUpdate(boolean manual){if(manual)status.setText("檢查更新中…");new Thread(()->{try{

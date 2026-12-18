@@ -201,13 +201,30 @@ struct ScanResultsView: View {
            let ret = terminals[retDate] {
             return "⚓ \(dep.prefix(1))上\(ret.prefix(1))下（\(dep)碼頭）"
         }
+        // 備援：船期表每筆是到港日，出發日之後 7 天內的下一筆即回程到港
+        if let next = terminals.keys.filter({ $0 > offer.departureDate }).sorted().first,
+           let ret = terminals[next], daysBetween(offer.departureDate, next) <= 7 {
+            return "⚓ \(dep.prefix(1))上\(ret.prefix(1))下（\(dep)碼頭）"
+        }
         return "⚓ \(dep.prefix(1))岸上船（\(dep)碼頭）"
     }
 
-    /// 回程日 = 出發日 + 行程夜數（行程文字如「4天3夜」）
+    private func daysBetween(_ a: String, _ b: String) -> Int {
+        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"
+        guard let da = f.date(from: a), let db = f.date(from: b) else { return 999 }
+        return Calendar.current.dateComponents([.day], from: da, to: db).day ?? 999
+    }
+
+    /// 回程日 = 出發日 + 夜數（支援「4天3夜」「3夜」「3晚」「4天」）
     private func returnDate(departure: String, itinerary: String) -> String? {
-        guard let m = itinerary.range(of: #"(\d+)\s*夜"#, options: .regularExpression),
-              let nights = Int(itinerary[m].filter { $0.isNumber }) else { return nil }
+        var nights: Int? = nil
+        if let m = itinerary.range(of: #"(\d+)\s*[夜晚]"#, options: .regularExpression) {
+            nights = Int(itinerary[m].filter { $0.isNumber })
+        } else if let m = itinerary.range(of: #"(\d+)\s*天"#, options: .regularExpression),
+                  let days = Int(itinerary[m].filter { $0.isNumber }), days > 1 {
+            nights = days - 1
+        }
+        guard let nights else { return nil }
         let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"
         guard let d = f.date(from: departure),
               let r = Calendar.current.date(byAdding: .day, value: nights, to: d) else { return nil }
