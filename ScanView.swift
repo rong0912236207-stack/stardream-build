@@ -1,0 +1,264 @@
+import SwiftUI
+
+struct ScanView: View {
+    @EnvironmentObject private var session: SessionStore
+    @State private var showingLogin = false
+    @State private var maxCredits = 0
+    @State private var weekendOnly = false
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("出發港口（可多選）") {
+                    if session.availablePorts.isEmpty {
+                        Button(session.isLoggedIn ? "掃描目前港口" : "先登入再掃描港口") {
+                            if session.isLoggedIn { Task { await session.refreshPorts() } }
+                            else { showingLogin = true }
+                        }
+                    } else {
+                        ForEach(session.availablePorts) { port in
+                            Toggle(port.displayName, isOn: portBinding(port))
+                        }
+                        Button("重新掃描港口") { Task { await session.refreshPorts() } }
+                    }
+                }
+
+                Section("人數") {
+                    Picker("人數", selection: $session.scanConfig.passengers) {
+                        ForEach(1...4, id: \.self) { count in
+                            Text("\(count) 人").tag(count)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                }
+
+                Section("掃描範圍") {
+                    Stepper(value: $session.scanConfig.monthsToScan, in: 1...3) {
+                        Text("掃描未來 \(session.scanConfig.monthsToScan) 個月")
+                    }
+                }
+
+                Section {
+                    if session.scanProgress.isRunning {
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack {
+                                ProgressView()
+                                Text(session.scanProgress.message)
+                                    .font(.subheadline)
+                            }
+                            Text("已查詢 \(session.scanProgress.checkedSailings) 個航次，找到 \(session.scanProgress.foundCabins) 間房")
+                                .font(.footnote)
+                                .foregroundStyle(.black)
+                            Button("停止掃描", role: .destructive) {
+                                session.cancelScan()
+                            }
+                        }
+                    } else {
+                        Button {
+                            if session.isLoggedIn {
+                                Task { await session.startScan() }
+                            } else {
+                                showingLogin = true
+                            }
+                        } label: {
+                            Label(session.isLoggedIn ? "開始自動掃描" : "先登入再掃描",
+                                  systemImage: "magnifyingglass")
+                                .bold()
+                        }
+                        .disabled(session.scanConfig.ports.isEmpty)
+
+                        if let last = session.lastScanDate {
+                            Text("上次掃描：\(last.formatted(date: .abbreviated, time: .shortened))，共 \(session.offers.count) 間房")
+                                .font(.footnote)
+                                .foregroundStyle(.black)
+                        }
+                    }
+                }
+
+                if !session.offers.isEmpty {
+                    Section("篩選") {
+                        Picker("扣分上限", selection: $maxCredits) {
+                            Text("全部").tag(0)
+                            Text("扣 1 分").tag(1)
+                            Text("扣 2 分以內").tag(2)
+                            Text("扣 3 分以內").tag(3)
+                            Text("扣 4 分以內").tag(4)
+                        }
+                        Toggle("只看週五六日出發", isOn: $weekendOnly)
+                    }
+                    Section {
+                        ShareLink(item: exportText) {
+                            Label("匯出結果（分享文字）", systemImage: "square.and.arrow.up")
+                        }
+                    }
+                    Section("掃描結果（共 \(groupedOffers.count) 個航次）") {
+                        ForEach(groupedOffers) { group in
+                            CabinDateRow(offers: group.offers, session: session)
+                                .listRowBackground(Color.white)
+                                .listRowSeparator(.hidden)
+                        }
+                    }
+                } else if !session.scanProgress.isRunning && session.lastScanDate != nil {
+                    Section {
+                        Text("這次掃描沒有找到可兌換的房間。日期可選不代表有房，建議換港口或人數再掃一次。")
+                            .font(.footnote)
+                            .foregroundStyle(.black)
+                    }
+                }
+            }
+            .navigationTitle("查房間")
+            .cruiseBackground()
+            .sheet(isPresented: $showingLogin) {
+                LoginView()
+            }
+            .onChange(of: session.needsLogin) { _, needs in
+                if needs { showingLogin = true; session.needsLogin = false }
+            }
+        }
+    }
+
+    /// 同一日期（同港口、同行程）的幾種房間放在一起，照日期排序
+    private var groupedOffers: [CabinDateGroup] {
+        var map: [String: [CabinOffer]] = [:]
+        for offer in session.offers {
+            if maxCredits > 0 && offer.cabinCredits > maxCredits { continue }
+            if weekendOnly && !isWeekend(offer.departureDate) { continue }
+            let key = offer.departureDate + "|" + offer.port.rawValue + "|" + offer.itinerary
+            map[key, default: []].append(offer)
+        }
+        var groups: [CabinDateGroup] = []
+        for (key, offers) in map {
+            let sorted: [CabinOffer] = offers
+            groups.append(CabinDateGroup(id: key, offers: sorted))
+        }
+        groups.sort { a, b in
+            let da = a.offers.first?.departureDate ?? ""
+            let db = b.offers.first?.departureDate ?? ""
+            if da != db { return da < db }
+            let pa = a.offers.first?.port.displayName ?? ""
+            let pb = b.offers.first?.port.displayName ?? ""
+            if pa != pb { return pa < pb }
+            return (a.offers.first?.itinerary ?? "") < (b.offers.first?.itinerary ?? "")
+        }
+        return groups
+    }
+
+    private func isWeekend(_ dateText: String) -> Bool {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd"
+        guard let date = formatter.date(from: dateText) else { return false }
+        let weekday = Calendar.current.component(.weekday, from: date)
+        return weekday == 1 || weekday == 6 || weekday == 7
+    }
+
+    private var exportText: String {
+        var lines = ["星夢郵輪查詢結果"]
+        for group in groupedOffers {
+            guard let first = group.offers.first else { continue }
+            lines.append("")
+            lines.append(first.departureDate + "・" + first.port.displayName + "出發")
+            lines.append(first.itinerary)
+            for offer in group.offers {
+                lines.append(offer.cabinTypeDisplayName + " 扣 " + String(offer.cabinCredits) + " 分")
+            }
+            if first.portChargesOffsetByCredits == true {
+                lines.append("港務費可用客房積分抵扣")
+            }
+            if let charges = first.totalPortChargesTWD {
+                lines.append("港務費 NT$" + String(charges) + "（" + String(first.passengers) + " 人合計）")
+            }
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    private func portBinding(_ port: DeparturePort) -> Binding<Bool> {
+        Binding(
+            get: { session.scanConfig.ports.contains(port) },
+            set: { isOn in
+                if isOn {
+                    session.scanConfig.ports.insert(port)
+                } else {
+                    session.scanConfig.ports.remove(port)
+                }
+            }
+        )
+    }
+}
+
+struct CabinDateGroup: Identifiable {
+    let id: String
+    let offers: [CabinOffer]
+}
+
+/// 同一日期只顯示一次：日期、行程、港務費各一次，下面列出有的房型與扣分
+struct CabinDateRow: View {
+    let offers: [CabinOffer]
+    @ObservedObject var session: SessionStore
+
+    var body: some View {
+        if let first = offers.first {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("📅 \(first.departureDate)・\(first.port.displayName)出發")
+                    .font(.title3).bold()
+
+                Text("🚢 " + first.itinerary)
+                    .font(.body)
+                    .bold()
+                    .foregroundStyle(Color(red: 0.05, green: 0.25, blue: 0.65))
+                FlowPills(names: offers.map { $0.cabinTypeDisplayName })
+                Text("⭐ 扣 \(first.cabinCredits) 積分")
+                    .font(.title3).bold()
+                    .foregroundStyle(.red)
+                if first.portChargesOffsetByCredits == true {
+                    Text("港務費可用客房積分抵扣" + (first.portChargesCreditsNeeded.map { "（扣 \($0) 分）" } ?? ""))
+                        .font(.subheadline)
+                        .foregroundStyle(.green)
+                } else if first.portChargesOffsetByCredits == false {
+                    Text("港務費不能用客房積分抵扣")
+                        .font(.subheadline)
+                        .foregroundStyle(.black)
+                }
+                if let charges = first.totalPortChargesTWD {
+                    Text("港務費：NT$\(charges)（\(first.passengers) 人合計）")
+                        .font(.subheadline)
+                        .foregroundStyle(.black)
+                }
+                if let result = session.offsetResults[first.departureDate + "|" + first.itinerary] {
+                    Text(result).font(.subheadline).foregroundStyle(.green).bold()
+                    Button("再查一次付款方式") {
+                        Task { await session.checkPortOffset(offer: first) }
+                    }
+                    .font(.subheadline).bold()
+                } else if session.offsetChecking.contains(first.departureDate + "|" + first.itinerary) {
+                    HStack { ProgressView(); Text("查付款方式中…").font(.subheadline) }
+                } else {
+                    Button("查看付款方式（港務費能不能用積分抵）") {
+                        Task { await session.checkPortOffset(offer: first) }
+                    }
+                    .font(.subheadline).bold()
+                }
+            }
+            .padding(14)
+            .foregroundStyle(.black)
+            .background(Color.white, in: RoundedRectangle(cornerRadius: 22))
+            .shadow(color: .black.opacity(0.08), radius: 6, y: 2)
+        }
+    }
+}
+
+
+/// 房型藥丸標籤：一般藍底、皇宮紫、行政金
+struct FlowPills: View {
+    let names: [String]
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(names, id: \.self) { name in
+                Text("🛏 " + name)
+                    .font(.subheadline).bold()
+                    .foregroundStyle(name.contains("皇宮") ? .white : (name.contains("行政") ? Color(red:0.45,green:0.30,blue:0.0) : Theme.navy))
+                    .padding(.horizontal, 12).padding(.vertical, 6)
+                    .background(name.contains("皇宮") ? Color(red:0.55,green:0.0,blue:0.75) : (name.contains("行政") ? Color(red:1.0,green:0.82,blue:0.40) : Color(red:0.90,green:0.96,blue:1.0)), in: Capsule())
+            }
+        }
+    }
+}
