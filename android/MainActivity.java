@@ -33,9 +33,9 @@ public class MainActivity extends Activity {
   GradientDrawable round(int fill,int stroke,int sw,float r){GradientDrawable g=new GradientDrawable();g.setColor(fill);g.setCornerRadius(dp((int)r));if(sw>0)g.setStroke(dp(sw),stroke);return g;}
   GradientDrawable grad(int c1,int c2,float r){GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{c1,c2});g.setCornerRadius(dp((int)r));return g;}
   LinearLayout card(int accent){LinearLayout c=new LinearLayout(this);c.setOrientation(LinearLayout.VERTICAL);
-    GradientDrawable g=new GradientDrawable();g.setColor(Color.WHITE);g.setCornerRadius(dp(22));g.setStroke(dp(2),Color.rgb(238,244,250));
-    c.setBackground(g);c.setElevation(dp(4));c.setPadding(dp(20),dp(16),dp(20),dp(16));
-    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,dp(7),0,dp(7));c.setLayoutParams(lp);
+    GradientDrawable g=new GradientDrawable();g.setColor(Color.WHITE);g.setCornerRadius(dp(20));g.setStroke(dp(1),Color.rgb(217,231,245));
+    c.setBackground(g);c.setElevation(dp(3));c.setPadding(dp(18),dp(16),dp(18),dp(16));
+    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,dp(8),0,dp(8));c.setLayoutParams(lp);
     if(accent!=0){View bar=new View(this);bar.setBackground(round(accent,0,0,4));
       bar.setLayoutParams(new LinearLayout.LayoutParams(-1,dp(6)));c.addView(bar);}
     return c;}
@@ -92,12 +92,9 @@ public class MainActivity extends Activity {
       c.addView(btn2(portNames.isEmpty()?"掃描目前港口":"重新掃描港口",v->refreshPorts()));
       c.addView(tv("人數",16));paxSpin=spinner(new String[]{"1 人","2 人","3 人","4 人"},1);c.addView(paxSpin);
       c.addView(tv("掃描範圍",16));monthsSpin=spinner(new String[]{"1 個月","2 個月","3 個月"},2);c.addView(monthsSpin);
-      c.addView(tv("篩選：扣分上限",16));
-      maxSpin=spinner(new String[]{"全部","扣 1 分","扣 2 分以內","扣 3 分以內","扣 4 分以內"},0);c.addView(maxSpin);
-      weekendBox=new CheckBox(this);weekendBox.setText("只看週五六日出發");weekendBox.setTextSize(16);weekendBox.setTypeface(null,1);weekendBox.setTextColor(Color.rgb(61,107,143));weekendBox.setButtonTintList(android.content.res.ColorStateList.valueOf(Color.rgb(255,127,176)));c.addView(weekendBox);
       c.addView(btn("開始掃描",v->startScan()));
-      c.addView(btn2("匯出結果（分享文字）",v->shareResults()));
-      resultText=tv("",16);c.addView(resultText);resultLayout=new LinearLayout(this);resultLayout.setOrientation(LinearLayout.VERTICAL);c.addView(resultLayout);
+      resultText=tv(lastOffers.length()>0?"上次掃描找到 "+lastOffers.length()+" 間房":"掃完會自動跳到結果頁",15);c.addView(resultText);
+      if(lastOffers.length()>0)c.addView(btn2("查看掃描結果（"+lastOffers.length()+" 間房）",v->showResults()));
     }else if(idx==2){LinearLayout c=card(0);content.addView(c);c.addView(tv("免責聲明：攻略為作者整理之非官方資料，僅供參考；設施時間、價格與規則請以船上公告及官方資訊為準。本 App 與麗星郵輪、星夢郵輪無隸屬或合作關係。",13));
       WebView g=new WebView(this);g.getSettings().setJavaScriptEnabled(true);g.getSettings().setDomStorageEnabled(true);
       g.getSettings().setCacheMode(WebSettings.LOAD_NO_CACHE);
@@ -134,7 +131,7 @@ public class MainActivity extends Activity {
       c.addView(tv("已儲存帳號",18));addAccountList(c,false);
       c.addView(btn("新增儲存帳號（暱稱＋會員編號＋PIN）",v->saveAccountDialog()));
       c.addView(tv("帳號只存在這支手機。登入時仍需自己完成驗證並按登入。",14));
-      c.addView(tv("關於",18));c.addView(tv("作者：小新",16));c.addView(tv("版本：v3.2",16));
+      c.addView(tv("關於",18));c.addView(tv("作者：小新",16));c.addView(tv("版本：v3.3",16));
       c.addView(btn2("檢查更新",v->checkUpdate(true)));
       c.addView(btn2("登出並清除登入狀態",v->{web.loadUrl("https://sdr.stardreamcruises.com/login");
         CookieManager.getInstance().removeAllCookies(null);loggedIn=false;status.setText("已登出");}));
@@ -221,12 +218,12 @@ public class MainActivity extends Activity {
         else{JSONObject r=new JSONObject(o.getString("result"));
           lastOffers=r.optJSONArray("offers");if(lastOffers==null)lastOffers=new JSONArray();
           status.setText("掃描完成，查了 "+r.optInt("checked")+" 個航次");notifyDone(r.optInt("checked"));
-          renderCards();
+          showResults();
         }}catch(Exception e){pollScan(n+1);}}),500);
   }
   void notifyDone(int checked){
     new AlertDialog.Builder(this).setTitle("掃描完成")
-      .setMessage("查了 "+checked+" 個航次，結果在下面。")
+      .setMessage("查了 "+checked+" 個航次，已跳到掃描結果頁。")
       .setPositiveButton("好",null).show();}
   boolean isWeekend(String d){try{java.text.SimpleDateFormat f=new java.text.SimpleDateFormat("yyyy-MM-dd");
     Calendar c=Calendar.getInstance();c.setTime(f.parse(d));int w=c.get(Calendar.DAY_OF_WEEK);
@@ -288,7 +285,32 @@ public class MainActivity extends Activity {
         if(r.optBoolean("ok"))out.setText("💰 港務費付款方式："+(r.optBoolean("credit_card")?"✅信用卡 ":"❌信用卡 ")+(r.optBoolean("rwcc_points")?"✅客房積分 ":"❌客房積分 ")+(r.optBoolean("genting_points")?"✅獎賞積分":"❌獎賞積分"));
         else {String err=r.optString("error");out.setText(err.contains("429")||err.toLowerCase().contains("too many requests")?"官方暫時擋住查詢（查太頻繁），不是程式壞掉。請等幾分鐘再查，不要連續按":"查不到付款方式（"+err+"）");}
       }catch(Exception e){pollOffset(n+1,out);}}),500);}
-  void renderCards(){resultLayout.removeAllViews();resultText.setText("");
+
+  void showResults(){content.removeAllViews();
+    for(int i=0;i<tabBtns.length;i++){if(tabBtns[i]==null)continue;
+      if(i==1){tabBtns[i].setBackground(grad(Color.rgb(74,168,232),Color.rgb(255,158,196),999));tabBtns[i].setTextColor(Color.WHITE);}
+      else{tabBtns[i].setBackground(round(Color.WHITE,Color.rgb(214,236,250),2,999));tabBtns[i].setTextColor(Color.rgb(61,107,143));}}
+    LinearLayout head=new LinearLayout(this);head.setOrientation(LinearLayout.HORIZONTAL);
+    head.setGravity(android.view.Gravity.CENTER_VERTICAL);
+    Button back=btn2("‹ 返回",v->show(1));
+    back.setLayoutParams(new LinearLayout.LayoutParams(-2,-2));head.addView(back);
+    resultText=tv("",20);resultText.setTypeface(null,1);resultText.setTextColor(Color.rgb(194,24,91));
+    head.addView(resultText);content.addView(head);
+    LinearLayout f=card(Color.rgb(255,158,196));content.addView(f);
+    f.addView(tv("篩選：扣分上限",16));
+    maxSpin=spinner(new String[]{"全部","扣 1 分","扣 2 分以內","扣 3 分以內","扣 4 分以內"},0);f.addView(maxSpin);
+    weekendBox=new CheckBox(this);weekendBox.setText("只看週五六日出發");weekendBox.setTextSize(16);
+    weekendBox.setTypeface(null,1);weekendBox.setTextColor(Color.rgb(61,107,143));
+    weekendBox.setButtonTintList(android.content.res.ColorStateList.valueOf(Color.rgb(255,127,176)));
+    f.addView(weekendBox);
+    f.addView(btn2("匯出結果（分享文字）",v->shareResults()));
+    resultLayout=new LinearLayout(this);resultLayout.setOrientation(LinearLayout.VERTICAL);content.addView(resultLayout);
+    maxSpin.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
+      public void onItemSelected(AdapterView<?> parent,View view,int pos,long id){renderCards();}
+      public void onNothingSelected(AdapterView<?> parent){}});
+    weekendBox.setOnCheckedChangeListener((b,checked)->renderCards());
+    renderCards();}
+  void renderCards(){if(resultLayout==null||resultText==null)return;resultLayout.removeAllViews();
     try{int max=maxSpin==null?0:maxSpin.getSelectedItemPosition();
     boolean wk=weekendBox!=null&&weekendBox.isChecked();
     List<JSONObject> list=new ArrayList<>();
@@ -298,7 +320,7 @@ public class MainActivity extends Activity {
     Collections.sort(list,(a,b)->a.optString("departureDate").compareTo(b.optString("departureDate")));
     java.util.Set<String> keys=new java.util.HashSet<>();
     for(JSONObject o:list)keys.add(o.optString("departureDate")+"|"+o.optString("port")+"|"+o.optString("itinerary"));
-    resultText.setText("掃描結果（共 "+keys.size()+" 個航次）");resultText.setTextSize(19);resultText.setTextColor(Color.rgb(194,24,91));resultText.setTypeface(null,1);
+    resultText.setText("掃描結果（"+keys.size()+"筆）");resultText.setTextSize(20);resultText.setTextColor(Color.rgb(194,24,91));resultText.setTypeface(null,1);
     String lastKey="";LinearLayout card=null;
     for(JSONObject o:list){String key=o.optString("departureDate")+"|"+o.optString("port")+"|"+o.optString("itinerary");
       if(!key.equals(lastKey)){lastKey=key;card=card(keys.size()%2==0?Color.rgb(255,158,196):Color.rgb(126,200,247));
@@ -309,7 +331,7 @@ public class MainActivity extends Activity {
         handler.post(()->{
           TextView cr=tv("⭐ 扣 "+first.optInt("cabinCredits")+" 積分",20);cr.setTextColor(Color.rgb(216,27,58));c.addView(cr);
           if(first.has("totalPortChargesTWD")&&!first.isNull("totalPortChargesTWD")){
-            TextView pc=tv("💰 港務費：NT$"+first.optInt("totalPortChargesTWD")+"（"+(paxSpin.getSelectedItemPosition()+1)+" 人合計）",16);
+            TextView pc=tv("💰 港務費：NT$"+first.optInt("totalPortChargesTWD")+"（"+((paxSpin==null?1:paxSpin.getSelectedItemPosition())+1)+" 人合計）",16);
             pc.setTextColor(Color.rgb(156,87,0));pc.setTypeface(null,1);c.addView(pc);}
           TextView out=tv("",15);out.setTextColor(Color.rgb(20,130,60));out.setTypeface(null,1);out.setBackground(round(Color.rgb(232,248,238),0,0,14));out.setPadding(dp(14),dp(10),dp(14),dp(10));
           c.addView(btn("查看付款方式（港務費能不能用積分抵）",v->checkOffset(first,out)));c.addView(out);
@@ -322,7 +344,7 @@ public class MainActivity extends Activity {
       else if(cabin.contains("行政")){row.setTextColor(Color.rgb(168,106,0));row.setBackground(round(Color.rgb(255,248,225),Color.rgb(255,209,102),1,999));}
       else{row.setTextColor(Color.rgb(55,71,79));row.setBackground(round(Color.rgb(242,248,253),Color.rgb(214,236,250),1,999));}
       card.addView(row);}
-    if(list.isEmpty())resultText.setText("沒有符合的房間");
+    if(list.isEmpty()){resultText.setText("掃描結果（0筆）");resultLayout.addView(tv("目前篩選條件下沒有航次，放寬扣分上限或取消週末篩選再看。",16));}
     }catch(Exception e){resultText.setText("結果顯示失敗："+e.getMessage());}}
   String portDisplay(String raw){
     if(raw==null)return "";
@@ -383,7 +405,7 @@ public class MainActivity extends Activity {
     sp.edit().putString("id",o.optString("id")).putString("pin",o.optString("pin")).apply();fillSaved();}
 
   // 線上更新：查 update.json android.version/url，有新版提示（不強制）
-  String APP_VERSION="3.2";
+  String APP_VERSION="3.3";
   int verCmp(String a,String b){String[] x=a.split("\\."),y=b.split("\\.");for(int i=0;i<Math.max(x.length,y.length);i++){int xi=i<x.length?Integer.parseInt(x[i].replaceAll("[^0-9]","0")):0;int yi=i<y.length?Integer.parseInt(y[i].replaceAll("[^0-9]","0")):0;if(xi!=yi)return xi-yi;}return 0;}
   void checkUpdate(){checkUpdate(false);}
   void checkUpdate(boolean manual){if(manual)status.setText("檢查更新中…");new Thread(()->{try{

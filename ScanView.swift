@@ -3,8 +3,7 @@ import SwiftUI
 struct ScanView: View {
     @EnvironmentObject private var session: SessionStore
     @State private var showingLogin = false
-    @State private var maxCredits = 0
-    @State private var weekendOnly = false
+    @State private var showingResults = false
 
     var body: some View {
         NavigationStack {
@@ -63,8 +62,12 @@ struct ScanView: View {
                         } label: {
                             Label(session.isLoggedIn ? "開始自動掃描" : "先登入再掃描",
                                   systemImage: "magnifyingglass")
-                                .bold()
+                                .font(.title3).bold()
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 6)
                         }
+                        .buttonStyle(.borderedProminent)
+                        .tint(Theme.navy)
                         .disabled(session.scanConfig.ports.isEmpty)
 
                         if let last = session.lastScanDate {
@@ -72,33 +75,22 @@ struct ScanView: View {
                                 .font(.footnote)
                                 .foregroundStyle(.black)
                         }
+                        if !session.offers.isEmpty {
+                            Button {
+                                showingResults = true
+                            } label: {
+                                Label("查看掃描結果（\(session.offers.count) 間房）", systemImage: "list.bullet.rectangle")
+                                    .font(.headline).bold()
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 6)
+                            }
+                            .buttonStyle(.bordered)
+                            .tint(Theme.pink)
+                        }
                     }
                 }
 
-                if !session.offers.isEmpty {
-                    Section("篩選") {
-                        Picker("扣分上限", selection: $maxCredits) {
-                            Text("全部").tag(0)
-                            Text("扣 1 分").tag(1)
-                            Text("扣 2 分以內").tag(2)
-                            Text("扣 3 分以內").tag(3)
-                            Text("扣 4 分以內").tag(4)
-                        }
-                        Toggle("只看週五六日出發", isOn: $weekendOnly)
-                    }
-                    Section {
-                        ShareLink(item: exportText) {
-                            Label("匯出結果（分享文字）", systemImage: "square.and.arrow.up")
-                        }
-                    }
-                    Section("掃描結果（共 \(groupedOffers.count) 個航次）") {
-                        ForEach(groupedOffers) { group in
-                            CabinDateRow(offers: group.offers, session: session)
-                                .listRowBackground(Color.white)
-                                .listRowSeparator(.hidden)
-                        }
-                    }
-                } else if !session.scanProgress.isRunning && session.lastScanDate != nil {
+                if session.offers.isEmpty && !session.scanProgress.isRunning && session.lastScanDate != nil {
                     Section {
                         Text("這次掃描沒有找到可兌換的房間。日期可選不代表有房，建議換港口或人數再掃一次。")
                             .font(.footnote)
@@ -111,9 +103,91 @@ struct ScanView: View {
             .sheet(isPresented: $showingLogin) {
                 LoginView()
             }
+            .fullScreenCover(isPresented: $showingResults) {
+                ScanResultsView(session: session)
+            }
+            .onChange(of: session.scanProgress.isRunning) { wasRunning, isRunning in
+                if wasRunning && !isRunning && !session.offers.isEmpty {
+                    showingResults = true
+                }
+            }
             .onChange(of: session.needsLogin) { _, needs in
                 if needs { showingLogin = true; session.needsLogin = false }
             }
+        }
+    }
+
+    private func portBinding(_ port: DeparturePort) -> Binding<Bool> {
+        Binding(
+            get: { session.scanConfig.ports.contains(port) },
+            set: { isOn in
+                if isOn {
+                    session.scanConfig.ports.insert(port)
+                } else {
+                    session.scanConfig.ports.remove(port)
+                }
+            }
+        )
+    }
+}
+
+
+/// 掃描結果獨立頁：掃完自動跳出，返回回到掃描頁；篩選/匯出/查看付款方式都在這頁
+struct ScanResultsView: View {
+    @ObservedObject var session: SessionStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var maxCredits = 0
+    @State private var weekendOnly = false
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("篩選") {
+                    Picker("扣分上限", selection: $maxCredits) {
+                        Text("全部").tag(0)
+                        Text("扣 1 分").tag(1)
+                        Text("扣 2 分以內").tag(2)
+                        Text("扣 3 分以內").tag(3)
+                        Text("扣 4 分以內").tag(4)
+                    }
+                    Toggle("只看週五六日出發", isOn: $weekendOnly)
+                }
+                Section {
+                    ShareLink(item: exportText) {
+                        Label("匯出結果（分享文字）", systemImage: "square.and.arrow.up")
+                            .font(.headline).bold()
+                    }
+                }
+                if groupedOffers.isEmpty {
+                    Section {
+                        Text("目前篩選條件下沒有航次，放寬扣分上限或取消週末篩選再看。")
+                            .font(.body)
+                            .foregroundStyle(.black)
+                    }
+                } else {
+                    Section {
+                        ForEach(groupedOffers) { group in
+                            CabinDateRow(offers: group.offers, session: session)
+                                .listRowBackground(Color.clear)
+                                .listRowSeparator(.hidden)
+                                .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
+                        }
+                    }
+                }
+            }
+            .navigationTitle("掃描結果（\(groupedOffers.count)筆）")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        dismiss()
+                    } label: {
+                        Label("返回", systemImage: "chevron.left")
+                            .font(.headline).bold()
+                    }
+                }
+            }
+            .cruiseBackground()
         }
     }
 
@@ -171,18 +245,6 @@ struct ScanView: View {
         return lines.joined(separator: "\n")
     }
 
-    private func portBinding(_ port: DeparturePort) -> Binding<Bool> {
-        Binding(
-            get: { session.scanConfig.ports.contains(port) },
-            set: { isOn in
-                if isOn {
-                    session.scanConfig.ports.insert(port)
-                } else {
-                    session.scanConfig.ports.remove(port)
-                }
-            }
-        )
-    }
 }
 
 struct CabinDateGroup: Identifiable {
@@ -197,7 +259,7 @@ struct CabinDateRow: View {
 
     var body: some View {
         if let first = offers.first {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 9) {
                 Text("📅 \(first.departureDate)・\(first.port.displayName)出發")
                     .font(.title3).bold()
 
@@ -229,6 +291,8 @@ struct CabinDateRow: View {
                         Task { await session.checkPortOffset(offer: first) }
                     }
                     .font(.subheadline).bold()
+                    .padding(.horizontal, 14).padding(.vertical, 8)
+                    .background(Color(red: 0.90, green: 0.96, blue: 1.0), in: Capsule())
                 } else if session.offsetChecking.contains(first.departureDate + "|" + first.itinerary) {
                     HStack { ProgressView(); Text("查付款方式中…").font(.subheadline) }
                 } else {
@@ -236,12 +300,16 @@ struct CabinDateRow: View {
                         Task { await session.checkPortOffset(offer: first) }
                     }
                     .font(.subheadline).bold()
+                    .padding(.horizontal, 14).padding(.vertical, 8)
+                    .background(Color(red: 0.90, green: 0.96, blue: 1.0), in: Capsule())
                 }
             }
-            .padding(14)
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .foregroundStyle(.black)
-            .background(Color.white, in: RoundedRectangle(cornerRadius: 22))
-            .shadow(color: .black.opacity(0.08), radius: 6, y: 2)
+            .background(Color.white, in: RoundedRectangle(cornerRadius: 20))
+            .overlay(RoundedRectangle(cornerRadius: 20).stroke(Color(red: 0.85, green: 0.90, blue: 0.97), lineWidth: 1))
+            .shadow(color: .black.opacity(0.07), radius: 8, y: 3)
         }
     }
 }
