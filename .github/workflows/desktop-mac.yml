@@ -24,6 +24,7 @@ jobs:
           cp desktop-index.html desktop/index.html
           cp desktop-package.json desktop/package.json
           cp AppIcon.png desktop/icon.png
+          cp icon.ico desktop/icon.ico
           python3 -c "import os,pathlib; p=pathlib.Path('desktop/main.js'); p.write_text(p.read_text().replace('__LICENSE_PARTS__', os.environ['LICENSE_PARTS']))"
       - uses: actions/setup-node@v4
         with:
