@@ -133,7 +133,7 @@ async function runUpdateHelper(){
   app.exit(0);
 }
 ipcMain.handle("install-update",async(e)=>{
-  if(_updating)return {ok:false,error:"正在更新中，請稍等。"};
+  if(_updating)return {ok:false,error:"更新進行中，請稍等一下，不要重複按。"};
   _updating=true;
   const send=p=>{try{e.sender.send("update-progress",p);}catch(_){}};
   try{

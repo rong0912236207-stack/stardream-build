@@ -13,7 +13,7 @@ import org.json.*;
 import java.util.*;
 
 public class MainActivity extends Activity {
-  WebView web; LinearLayout root, content, resultLayout, bookingLayout, tabsView; TextView headerView; JSONObject terminals=null; TextView status, accountText, resultText;
+  WebView web; LinearLayout root, content, resultLayout, bookingLayout, tabsView; FrameLayout frame; Button floatClose; TextView headerView; JSONObject terminals=null; TextView status, accountText, resultText;
   Button[] tabBtns=new Button[7];
   Spinner paxSpin, monthsSpin, maxSpin; CheckBox[] portBoxes; CheckBox weekendBox;
   java.util.List<String> portNames=new ArrayList<>(); LinearLayout portLayout;
@@ -69,7 +69,7 @@ public class MainActivity extends Activity {
     CookieManager.getInstance().setAcceptCookie(true);
     CookieManager.getInstance().setAcceptThirdPartyCookies(web,true);
     web.setWebViewClient(new WebViewClient());
-    setContentView(root);show(0);
+    frame=new FrameLayout(this);frame.addView(root);setContentView(frame);show(0);
     web.loadUrl("https://sdr.stardreamcruises.com/");checkUpdate();
   }
   TextView tv(String s,int size){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setPadding(dp(4),dp(7),dp(4),dp(7));t.setLineSpacing(0,1.25f);t.setTextColor(size>=20?Color.rgb(21,101,168):Color.rgb(38,50,56));if(size>=16)t.setTypeface(null,1);return t;}
@@ -77,7 +77,7 @@ public class MainActivity extends Activity {
     b.setTextColor(Color.WHITE);b.setTypeface(null,1);b.setBackground(grad(Color.rgb(74,168,232),Color.rgb(47,143,214),999));b.setPadding(dp(20),dp(13),dp(20),dp(13));b.setElevation(dp(3));
     LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,dp(6),0,dp(6));b.setLayoutParams(lp);
     b.setOnClickListener(l);return b;}
-  void show(int idx){if(headerView!=null)headerView.setVisibility(View.VISIBLE);if(tabsView!=null)tabsView.setVisibility(View.VISIBLE);if(status!=null)status.setVisibility(View.VISIBLE);content.removeAllViews();
+  void show(int idx){if(floatClose!=null&&floatClose.getParent()!=null)((android.view.ViewGroup)floatClose.getParent()).removeView(floatClose);floatClose=null;if(headerView!=null)headerView.setVisibility(View.VISIBLE);if(tabsView!=null)tabsView.setVisibility(View.VISIBLE);if(status!=null)status.setVisibility(View.VISIBLE);content.removeAllViews();
     for(int i=0;i<tabBtns.length;i++){if(tabBtns[i]==null)continue;
       if(i==idx){tabBtns[i].setBackground(grad(Color.rgb(74,168,232),Color.rgb(255,158,196),999));tabBtns[i].setTextColor(Color.WHITE);}
       else{tabBtns[i].setBackground(round(Color.WHITE,Color.rgb(214,236,250),2,999));tabBtns[i].setTextColor(Color.rgb(61,107,143));}}
@@ -131,7 +131,7 @@ public class MainActivity extends Activity {
       c.addView(tv("已儲存帳號",18));addAccountList(c,false);
       c.addView(btn("新增儲存帳號（暱稱＋會員編號＋PIN）",v->saveAccountDialog()));
       c.addView(tv("帳號只存在這支手機。登入時仍需自己完成驗證並按登入。",14));
-      c.addView(tv("關於",18));c.addView(tv("作者：小新",16));c.addView(tv("版本：v3.8",16));
+      c.addView(tv("關於",18));c.addView(tv("作者：小新",16));c.addView(tv("版本：v3.9",16));
       c.addView(btn2("檢查更新",v->checkUpdate(true)));
       c.addView(btn2("登出並清除登入狀態",v->{web.loadUrl("https://sdr.stardreamcruises.com/login");
         CookieManager.getInstance().removeAllCookies(null);loggedIn=false;status.setText("已登出");}));
@@ -350,7 +350,15 @@ public class MainActivity extends Activity {
       public void onItemSelected(AdapterView<?> parent,View view,int pos,long id){renderCards();}
       public void onNothingSelected(AdapterView<?> parent){}});
     weekendBox.setOnCheckedChangeListener((b,checked)->renderCards());
-    renderCards();}
+    renderCards();
+    // 浮動關閉鈕：固定右下，滑到哪都看得到按得到，不用拉回最上面
+    if(floatClose!=null&&floatClose.getParent()!=null)((android.view.ViewGroup)floatClose.getParent()).removeView(floatClose);
+    floatClose=btn("✕ 關閉",v->show(1));floatClose.setTextSize(19);
+    floatClose.setPadding(dp(26),dp(16),dp(26),dp(16));floatClose.setElevation(dp(10));
+    FrameLayout.LayoutParams flp=new FrameLayout.LayoutParams(-2,-2);
+    flp.gravity=android.view.Gravity.BOTTOM|android.view.Gravity.END;
+    flp.setMargins(0,0,dp(18),dp(26));floatClose.setLayoutParams(flp);
+    if(frame!=null)frame.addView(floatClose);}
   void renderCards(){if(resultLayout==null||resultText==null)return;resultLayout.removeAllViews();
     try{int max=maxSpin==null?0:maxSpin.getSelectedItemPosition();
     boolean wk=weekendBox!=null&&weekendBox.isChecked();
@@ -447,7 +455,7 @@ public class MainActivity extends Activity {
     sp.edit().putString("id",o.optString("id")).putString("pin",o.optString("pin")).apply();fillSaved();}
 
   // 線上更新：查 update.json android.version/url，有新版提示（不強制）
-  String APP_VERSION="3.8";
+  String APP_VERSION="3.9";
   int verCmp(String a,String b){String[] x=a.split("\\."),y=b.split("\\.");for(int i=0;i<Math.max(x.length,y.length);i++){int xi=i<x.length?Integer.parseInt(x[i].replaceAll("[^0-9]","0")):0;int yi=i<y.length?Integer.parseInt(y[i].replaceAll("[^0-9]","0")):0;if(xi!=yi)return xi-yi;}return 0;}
   void checkUpdate(){checkUpdate(false);}
   void checkUpdate(boolean manual){if(manual)status.setText("檢查更新中…");new Thread(()->{try{
