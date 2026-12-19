@@ -131,7 +131,7 @@ public class MainActivity extends Activity {
       c.addView(tv("已儲存帳號",18));addAccountList(c,false);
       c.addView(btn("新增儲存帳號（暱稱＋會員編號＋PIN）",v->saveAccountDialog()));
       c.addView(tv("帳號只存在這支手機。登入時仍需自己完成驗證並按登入。",14));
-      c.addView(tv("關於",18));c.addView(tv("作者：小新",16));c.addView(tv("版本：v3.14",16));
+      c.addView(tv("關於",18));c.addView(tv("作者：小新",16));c.addView(tv("版本：v3.15",16));
       c.addView(btn2("檢查更新",v->checkUpdate(true)));
       c.addView(btn2("登出並清除登入狀態",v->{web.loadUrl("https://sdr.stardreamcruises.com/login");
         CookieManager.getInstance().removeAllCookies(null);loggedIn=false;status.setText("已登出");}));
@@ -375,7 +375,7 @@ public class MainActivity extends Activity {
       if(!key.equals(lastKey)){lastKey=key;card=card(keys.size()%2==0?Color.rgb(255,158,196):Color.rgb(126,200,247));
         TextView h=tv("📅 "+o.optString("departureDate")+"・"+portDisplay(o.optString("port"))+"出發",20);card.addView(h);
         TextView it=tv("🚢 "+o.optString("itinerary"),17);it.setTextColor(Color.rgb(13,64,166));it.setTypeface(null,1);card.addView(it);
-        String tl=terminalLabel(o);if(tl!=null){TextView tw=tv(tl,17);tw.setTypeface(null,1);tw.setTextColor(Color.rgb(13,89,140));tw.setBackground(round(Color.rgb(224,242,255),0,0,999));tw.setPadding(dp(14),dp(7),dp(14),dp(7));LinearLayout.LayoutParams tlp=new LinearLayout.LayoutParams(-2,-2);tlp.setMargins(0,dp(3),0,dp(3));tw.setLayoutParams(tlp);card.addView(tw);}
+        String tl=terminalLabel(o);if(tl!=null){TextView tw=tv(tl,17);tw.setTypeface(null,1);tw.setTextColor(Color.rgb(13,89,140));tw.setBackground(round(Color.rgb(224,242,255),0,0,999));tw.setPadding(dp(14),dp(7),dp(14),dp(7));LinearLayout.LayoutParams tlp=new LinearLayout.LayoutParams(-2,-2);tlp.setMargins(0,dp(3),0,dp(3));tlp.gravity=android.view.Gravity.START;tw.setLayoutParams(tlp);card.addView(tw);}
         resultLayout.addView(card);
         final JSONObject first=o;final LinearLayout c=card;
         handler.post(()->{
@@ -455,7 +455,7 @@ public class MainActivity extends Activity {
     sp.edit().putString("id",o.optString("id")).putString("pin",o.optString("pin")).apply();fillSaved();}
 
   // 線上更新：查 update.json android.version/url，有新版提示（不強制）
-  String APP_VERSION="3.14";
+  String APP_VERSION="3.15";
   int verCmp(String a,String b){String[] x=a.split("\\."),y=b.split("\\.");for(int i=0;i<Math.max(x.length,y.length);i++){int xi=i<x.length?Integer.parseInt(x[i].replaceAll("[^0-9]","0")):0;int yi=i<y.length?Integer.parseInt(y[i].replaceAll("[^0-9]","0")):0;if(xi!=yi)return xi-yi;}return 0;}
   void checkUpdate(){checkUpdate(false);}
   void checkUpdate(boolean manual){if(manual)status.setText("檢查更新中…");new Thread(()->{try{

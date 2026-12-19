@@ -312,6 +312,10 @@ struct CabinDateRow: View {
             VStack(alignment: .leading, spacing: 9) {
                 Text("📅 \(first.departureDate)・\(first.port.displayName)出發")
                     .font(.title3).bold()
+                Text("🚢 " + first.itinerary)
+                    .font(.body)
+                    .bold()
+                    .foregroundStyle(Color(red: 0.05, green: 0.25, blue: 0.65))
                 if let terminalLabel {
                     Text(terminalLabel)
                         .font(.headline).bold()
@@ -319,11 +323,6 @@ struct CabinDateRow: View {
                         .padding(.horizontal, 12).padding(.vertical, 5)
                         .background(Color(red: 0.88, green: 0.95, blue: 1.0), in: Capsule())
                 }
-
-                Text("🚢 " + first.itinerary)
-                    .font(.body)
-                    .bold()
-                    .foregroundStyle(Color(red: 0.05, green: 0.25, blue: 0.65))
                 FlowPills(names: offers.map { $0.cabinTypeDisplayName })
                 Text("⭐ 扣 \(first.cabinCredits) 積分")
                     .font(.title3).bold()
