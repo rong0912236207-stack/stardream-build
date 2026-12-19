@@ -199,14 +199,14 @@ struct ScanResultsView: View {
               let dep = terminals[offer.departureDate] else { return nil }
         if let retDate = returnDate(departure: offer.departureDate, itinerary: offer.itinerary),
            let ret = terminals[retDate] {
-            return "\(dep.prefix(1))上\(ret.prefix(1))下"
+            return "⚓ \(dep.prefix(1))上\(ret.prefix(1))下"
         }
         // 備援：船期表每筆是到港日，出發日之後 7 天內的下一筆即回程到港
         if let next = terminals.keys.filter({ $0 > offer.departureDate }).sorted().first,
            let ret = terminals[next], daysBetween(offer.departureDate, next) <= 7 {
-            return "\(dep.prefix(1))上\(ret.prefix(1))下"
+            return "⚓ \(dep.prefix(1))上\(ret.prefix(1))下"
         }
-        return "\(dep.prefix(1))上"
+        return "⚓ \(dep.prefix(1))上"
     }
 
     private func daysBetween(_ a: String, _ b: String) -> Int {

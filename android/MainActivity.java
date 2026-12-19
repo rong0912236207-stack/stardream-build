@@ -131,7 +131,7 @@ public class MainActivity extends Activity {
       c.addView(tv("已儲存帳號",18));addAccountList(c,false);
       c.addView(btn("新增儲存帳號（暱稱＋會員編號＋PIN）",v->saveAccountDialog()));
       c.addView(tv("帳號只存在這支手機。登入時仍需自己完成驗證並按登入。",14));
-      c.addView(tv("關於",18));c.addView(tv("作者：小新",16));c.addView(tv("版本：v3.6",16));
+      c.addView(tv("關於",18));c.addView(tv("作者：小新",16));c.addView(tv("版本：v3.7",16));
       c.addView(btn2("檢查更新",v->checkUpdate(true)));
       c.addView(btn2("登出並清除登入狀態",v->{web.loadUrl("https://sdr.stardreamcruises.com/login");
         CookieManager.getInstance().removeAllCookies(null);loggedIn=false;status.setText("已登出");}));
@@ -301,15 +301,15 @@ public class MainActivity extends Activity {
     if(nights>0){Calendar cal=Calendar.getInstance();cal.setTime(f.parse(o.optString("departureDate")));
       cal.add(Calendar.DAY_OF_YEAR,nights);
       String ret=terminals.optString(f.format(cal.getTime()),"");
-      if(!ret.isEmpty())return dep.substring(0,1)+"上"+ret.substring(0,1)+"下";}
+      if(!ret.isEmpty())return "⚓ "+dep.substring(0,1)+"上"+ret.substring(0,1)+"下";}
     // 備援：出發日之後7天內的下一筆船期即回程到港
     String depDate=o.optString("departureDate");String next=null;
     java.util.Iterator<String> it=terminals.keys();
     while(it.hasNext()){String k=it.next();if(k.compareTo(depDate)>0&&(next==null||k.compareTo(next)<0))next=k;}
     if(next!=null){long diff=(f.parse(next).getTime()-f.parse(depDate).getTime())/86400000L;
       if(diff<=7){String ret=terminals.optString(next,"");
-        if(!ret.isEmpty())return dep.substring(0,1)+"上"+ret.substring(0,1)+"下";}}
-    return dep.substring(0,1)+"上";
+        if(!ret.isEmpty())return "⚓ "+dep.substring(0,1)+"上"+ret.substring(0,1)+"下";}}
+    return "⚓ "+dep.substring(0,1)+"上";
   }catch(Exception e){return null;}}
   void showResults(){if(headerView!=null)headerView.setVisibility(View.GONE);if(tabsView!=null)tabsView.setVisibility(View.GONE);if(status!=null)status.setVisibility(View.GONE);content.removeAllViews();loadTerminals();
     for(int i=0;i<tabBtns.length;i++){if(tabBtns[i]==null)continue;
@@ -431,7 +431,7 @@ public class MainActivity extends Activity {
     sp.edit().putString("id",o.optString("id")).putString("pin",o.optString("pin")).apply();fillSaved();}
 
   // 線上更新：查 update.json android.version/url，有新版提示（不強制）
-  String APP_VERSION="3.6";
+  String APP_VERSION="3.7";
   int verCmp(String a,String b){String[] x=a.split("\\."),y=b.split("\\.");for(int i=0;i<Math.max(x.length,y.length);i++){int xi=i<x.length?Integer.parseInt(x[i].replaceAll("[^0-9]","0")):0;int yi=i<y.length?Integer.parseInt(y[i].replaceAll("[^0-9]","0")):0;if(xi!=yi)return xi-yi;}return 0;}
   void checkUpdate(){checkUpdate(false);}
   void checkUpdate(boolean manual){if(manual)status.setText("檢查更新中…");new Thread(()->{try{
