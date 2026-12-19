@@ -131,7 +131,7 @@ public class MainActivity extends Activity {
       c.addView(tv("已儲存帳號",18));addAccountList(c,false);
       c.addView(btn("新增儲存帳號（暱稱＋會員編號＋PIN）",v->saveAccountDialog()));
       c.addView(tv("帳號只存在這支手機。登入時仍需自己完成驗證並按登入。",14));
-      c.addView(tv("關於",18));c.addView(tv("作者：小新",16));c.addView(tv("版本：v3.11",16));
+      c.addView(tv("關於",18));c.addView(tv("作者：小新",16));c.addView(tv("版本：v3.12",16));
       c.addView(btn2("檢查更新",v->checkUpdate(true)));
       c.addView(btn2("登出並清除登入狀態",v->{web.loadUrl("https://sdr.stardreamcruises.com/login");
         CookieManager.getInstance().removeAllCookies(null);loggedIn=false;status.setText("已登出");}));
@@ -321,9 +321,7 @@ public class MainActivity extends Activity {
     glp.setMargins(0,dp(10),0,dp(6));grab.setLayoutParams(glp);top.addView(grab);
     LinearLayout head=new LinearLayout(this);head.setOrientation(LinearLayout.HORIZONTAL);
     head.setGravity(android.view.Gravity.CENTER_VERTICAL);
-    Button back=btn2("‹ 返回",v->show(1));
-    back.setLayoutParams(new LinearLayout.LayoutParams(-2,-2));head.addView(back);
-    resultText=tv("",20);resultText.setTypeface(null,1);resultText.setTextColor(Color.rgb(194,24,91));
+    resultText=tv("",19);resultText.setSingleLine(true);resultText.setTypeface(null,1);resultText.setTextColor(Color.rgb(194,24,91));
     resultText.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1f));head.addView(resultText);
     Button close=btn2("✕ 關閉",v->show(1));close.setTextSize(18);close.setTypeface(null,1);
     close.setPadding(dp(22),dp(14),dp(22),dp(14));
@@ -369,7 +367,7 @@ public class MainActivity extends Activity {
     Collections.sort(list,(a,b)->a.optString("departureDate").compareTo(b.optString("departureDate")));
     java.util.Set<String> keys=new java.util.HashSet<>();
     for(JSONObject o:list)keys.add(o.optString("departureDate")+"|"+o.optString("port")+"|"+o.optString("itinerary"));
-    resultText.setText("掃描結果（"+keys.size()+"筆）");resultText.setTextSize(20);resultText.setTextColor(Color.rgb(194,24,91));resultText.setTypeface(null,1);
+    resultText.setText("掃描結果（"+keys.size()+"筆）");resultText.setTextSize(19);resultText.setTextColor(Color.rgb(194,24,91));resultText.setTypeface(null,1);
     String lastKey="";LinearLayout card=null;
     for(JSONObject o:list){String key=o.optString("departureDate")+"|"+o.optString("port")+"|"+o.optString("itinerary");
       if(!key.equals(lastKey)){lastKey=key;card=card(keys.size()%2==0?Color.rgb(255,158,196):Color.rgb(126,200,247));
@@ -455,7 +453,7 @@ public class MainActivity extends Activity {
     sp.edit().putString("id",o.optString("id")).putString("pin",o.optString("pin")).apply();fillSaved();}
 
   // 線上更新：查 update.json android.version/url，有新版提示（不強制）
-  String APP_VERSION="3.11";
+  String APP_VERSION="3.12";
   int verCmp(String a,String b){String[] x=a.split("\\."),y=b.split("\\.");for(int i=0;i<Math.max(x.length,y.length);i++){int xi=i<x.length?Integer.parseInt(x[i].replaceAll("[^0-9]","0")):0;int yi=i<y.length?Integer.parseInt(y[i].replaceAll("[^0-9]","0")):0;if(xi!=yi)return xi-yi;}return 0;}
   void checkUpdate(){checkUpdate(false);}
   void checkUpdate(boolean manual){if(manual)status.setText("檢查更新中…");new Thread(()->{try{
