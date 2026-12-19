@@ -131,7 +131,7 @@ public class MainActivity extends Activity {
       c.addView(tv("已儲存帳號",18));addAccountList(c,false);
       c.addView(btn("新增儲存帳號（暱稱＋會員編號＋PIN）",v->saveAccountDialog()));
       c.addView(tv("帳號只存在這支手機。登入時仍需自己完成驗證並按登入。",14));
-      c.addView(tv("關於",18));c.addView(tv("作者：小新",16));c.addView(tv("版本：v3.9",16));
+      c.addView(tv("關於",18));c.addView(tv("作者：小新",16));c.addView(tv("版本：v3.10",16));
       c.addView(btn2("檢查更新",v->checkUpdate(true)));
       c.addView(btn2("登出並清除登入狀態",v->{web.loadUrl("https://sdr.stardreamcruises.com/login");
         CookieManager.getInstance().removeAllCookies(null);loggedIn=false;status.setText("已登出");}));
@@ -254,7 +254,7 @@ public class MainActivity extends Activity {
       portBoxes[i].setBackground(round(Color.rgb(234,246,255),Color.rgb(191,227,250),2,999));
       portBoxes[i].setPadding(dp(16),dp(10),dp(16),dp(10));
       LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.setMargins(0,dp(4),0,dp(4));portBoxes[i].setLayoutParams(lp);
-      portBoxes[i].setChecked(i==0);portLayout.addView(portBoxes[i]);}}
+      portBoxes[i].setChecked(portNames.contains("基隆")?portNames.get(i).equals("基隆"):i==0);portLayout.addView(portBoxes[i]);}}
   void refreshPorts(){status.setText("掃描港口中…");web.loadUrl("https://sdr.stardreamcruises.com/");
     handler.postDelayed(()->eval(js(PORTSJS),v->pollPorts(0)),2000);}
   void pollPorts(int n){if(n>20){status.setText("港口掃描不到，請先登入再試");return;}
@@ -455,7 +455,7 @@ public class MainActivity extends Activity {
     sp.edit().putString("id",o.optString("id")).putString("pin",o.optString("pin")).apply();fillSaved();}
 
   // 線上更新：查 update.json android.version/url，有新版提示（不強制）
-  String APP_VERSION="3.9";
+  String APP_VERSION="3.10";
   int verCmp(String a,String b){String[] x=a.split("\\."),y=b.split("\\.");for(int i=0;i<Math.max(x.length,y.length);i++){int xi=i<x.length?Integer.parseInt(x[i].replaceAll("[^0-9]","0")):0;int yi=i<y.length?Integer.parseInt(y[i].replaceAll("[^0-9]","0")):0;if(xi!=yi)return xi-yi;}return 0;}
   void checkUpdate(){checkUpdate(false);}
   void checkUpdate(boolean manual){if(manual)status.setText("檢查更新中…");new Thread(()->{try{
