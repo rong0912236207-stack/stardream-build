@@ -131,7 +131,7 @@ public class MainActivity extends Activity {
       c.addView(tv("已儲存帳號",18));addAccountList(c,false);
       c.addView(btn("新增儲存帳號（暱稱＋會員編號＋PIN）",v->saveAccountDialog()));
       c.addView(tv("帳號只存在這支手機。登入時仍需自己完成驗證並按登入。",14));
-      c.addView(tv("關於",18));c.addView(tv("作者：小新",16));c.addView(tv("版本：v3.7",16));
+      c.addView(tv("關於",18));c.addView(tv("作者：小新",16));c.addView(tv("版本：v3.8",16));
       c.addView(btn2("檢查更新",v->checkUpdate(true)));
       c.addView(btn2("登出並清除登入狀態",v->{web.loadUrl("https://sdr.stardreamcruises.com/login");
         CookieManager.getInstance().removeAllCookies(null);loggedIn=false;status.setText("已登出");}));
@@ -315,12 +315,28 @@ public class MainActivity extends Activity {
     for(int i=0;i<tabBtns.length;i++){if(tabBtns[i]==null)continue;
       if(i==1){tabBtns[i].setBackground(grad(Color.rgb(74,168,232),Color.rgb(255,158,196),999));tabBtns[i].setTextColor(Color.WHITE);}
       else{tabBtns[i].setBackground(round(Color.WHITE,Color.rgb(214,236,250),2,999));tabBtns[i].setTextColor(Color.rgb(61,107,143));}}
+    LinearLayout top=new LinearLayout(this);top.setOrientation(LinearLayout.VERTICAL);
+    View grab=new View(this);grab.setBackground(round(Color.rgb(180,205,230),0,0,999));
+    LinearLayout.LayoutParams glp=new LinearLayout.LayoutParams(dp(56),dp(6));glp.gravity=android.view.Gravity.CENTER_HORIZONTAL;
+    glp.setMargins(0,dp(10),0,dp(6));grab.setLayoutParams(glp);top.addView(grab);
     LinearLayout head=new LinearLayout(this);head.setOrientation(LinearLayout.HORIZONTAL);
     head.setGravity(android.view.Gravity.CENTER_VERTICAL);
     Button back=btn2("‹ 返回",v->show(1));
     back.setLayoutParams(new LinearLayout.LayoutParams(-2,-2));head.addView(back);
     resultText=tv("",20);resultText.setTypeface(null,1);resultText.setTextColor(Color.rgb(194,24,91));
-    head.addView(resultText);content.addView(head);
+    resultText.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1f));head.addView(resultText);
+    Button close=btn2("✕ 關閉",v->show(1));close.setTextSize(18);close.setTypeface(null,1);
+    close.setPadding(dp(22),dp(14),dp(22),dp(14));
+    close.setLayoutParams(new LinearLayout.LayoutParams(-2,-2));head.addView(close);
+    top.addView(head);content.addView(top);
+    // 頂部拉把/標題區往下拉超過門檻關閉結果頁（只綁頂部區，不干擾列表捲動）
+    final float[] dragY={-1f};
+    View.OnTouchListener dragClose=(v,e)->{
+      if(e.getAction()==MotionEvent.ACTION_DOWN){dragY[0]=e.getRawY();return true;}
+      if(e.getAction()==MotionEvent.ACTION_MOVE&&dragY[0]>=0&&e.getRawY()-dragY[0]>dp(80)){dragY[0]=-1f;show(1);return true;}
+      if(e.getAction()==MotionEvent.ACTION_UP||e.getAction()==MotionEvent.ACTION_CANCEL)dragY[0]=-1f;
+      return true;};
+    grab.setOnTouchListener(dragClose);resultText.setOnTouchListener(dragClose);top.setOnTouchListener(dragClose);
     LinearLayout f=card(Color.rgb(255,158,196));content.addView(f);
     f.addView(tv("篩選：扣分上限",16));
     maxSpin=spinner(new String[]{"全部","扣 1 分","扣 2 分以內","扣 3 分以內","扣 4 分以內"},0);f.addView(maxSpin);
@@ -431,7 +447,7 @@ public class MainActivity extends Activity {
     sp.edit().putString("id",o.optString("id")).putString("pin",o.optString("pin")).apply();fillSaved();}
 
   // 線上更新：查 update.json android.version/url，有新版提示（不強制）
-  String APP_VERSION="3.7";
+  String APP_VERSION="3.8";
   int verCmp(String a,String b){String[] x=a.split("\\."),y=b.split("\\.");for(int i=0;i<Math.max(x.length,y.length);i++){int xi=i<x.length?Integer.parseInt(x[i].replaceAll("[^0-9]","0")):0;int yi=i<y.length?Integer.parseInt(y[i].replaceAll("[^0-9]","0")):0;if(xi!=yi)return xi-yi;}return 0;}
   void checkUpdate(){checkUpdate(false);}
   void checkUpdate(boolean manual){if(manual)status.setText("檢查更新中…");new Thread(()->{try{
